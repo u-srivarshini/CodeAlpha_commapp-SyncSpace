@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SyncSpace — Real-Time Communication</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  :root {
+    --primary: #534AB7;
+    --primary-light: #EEEDFE;
+    --primary-dark: #3C3489;
+    --bg: #f4f4f8;
+    --surface: #ffffff;
+    --surface2: #f0f0f5;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1a2e;
+    --text2: #555570;
+    --text3: #888899;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --danger: #DC2626;
+    --success: #059669;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── PAGE SYSTEM ── */
+  .page { display: none; min-height: 100vh; }
+  .page.active { display: flex; }
+
+  /* ══════════════════════════════════════════
+     AUTH PAGE
+  ══════════════════════════════════════════ */
+  #authPage {
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  #authPage::before {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: rgba(83,74,183,0.15);
+    top: -200px; right: -200px;
+    pointer-events: none;
+  }
+  #authPage::after {
+    content: '';
+    position: absolute;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    background: rgba(83,74,183,0.1);
+    bottom: -150px; left: -100px;
+    pointer-events: none;
+  }
+  .auth-card {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 40px 36px;
+    width: 420px;
+    max-width: 95vw;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .auth-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .auth-logo-icon {
+    width: 42px; height: 42px;
+    background: var(--primary);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 22px;
+  }
+  .auth-logo-name { font-size: 22px; font-weight: 700; color: var(--text); }
+  .auth-tagline { font-size: 13px; color: var(--text3); margin-bottom: 28px; }
+  .auth-tabs { display: flex; gap: 0; background: var(--surface2); border-radius: var(--radius); padding: 3px; margin-bottom: 24px; }
+  .auth-tab {
+    flex: 1; padding: 8px; border: none; background: transparent;
+    border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
+    color: var(--text2); transition: all 0.2s;
+  }
+  .auth-tab.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+  .auth-form { display: none; flex-direction: column; gap: 14px; }
+  .auth-form.active { display: flex; }
+  .field-label { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .field-input {
+    width: 100%; padding: 10px 14px; border-radius: var(--radius);
+    border: 1.5px solid var(--border2); background: var(--surface);
+    font-size: 14px; color: var(--text); outline: none; transition: border 0.2s;
+  }
+  .field-input:focus { border-color: var(--primary); }
+  .auth-btn {
+    width: 100%; padding: 12px; background: var(--primary); color: #fff;
+    border: none; border-radius: var(--radius); font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: background 0.2s; margin-top: 4px;
+  }
+  .auth-btn:hover { background: var(--primary-dark); }
+  .auth-divider { text-align: center; font-size: 12px; color: var(--text3); }
+  .social-row { display: flex; gap: 10px; }
+  .social-btn {
+    flex: 1; padding: 9px; border: 1.5px solid var(--border2); border-radius: var(--radius);
+    background: var(--surface); cursor: pointer; font-size: 13px; font-weight: 500;
+    color: var(--text2); display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background 0.2s;
+  }
+  .social-btn:hover { background: var(--surface2); }
+
+  /* ══════════════════════════════════════════
+     LOBBY PAGE
+  ══════════════════════════════════════════ */
+  #lobbyPage {
+    flex-direction: column;
+    background: var(--bg);
+    min-height: 100vh;
+  }
+  .lobby-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 32px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .lobby-logo { display: flex; align-items: center; gap: 8px; }
+  .lobby-logo-icon { width: 34px; height: 34px; background: var(--primary); border-radius: 9px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; }
+  .lobby-logo-name { font-size: 18px; font-weight: 700; color: var(--text); }
+  .user-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border-radius: 99px;
+    padding: 6px 14px 6px 6px; cursor: pointer;
+  }
+  .user-chip-av {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+  }
+  .user-chip-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .lobby-body { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+  .lobby-center { width: 100%; max-width: 680px; }
+  .lobby-greeting { font-size: 28px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .lobby-sub { font-size: 15px; color: var(--text2); margin-bottom: 36px; }
+  .lobby-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px; }
+  .lobby-card {
+    background: var(--surface); border-radius: var(--radius-lg);
+    padding: 28px 24px; border: 1.5px solid var(--border);
+    cursor: pointer; transition: all 0.2s; text-align: left;
+  }
+  .lobby-card:hover { border-color: var(--primary); box-shadow: 0 4px 20px rgba(83,74,183,0.12); transform: translateY(-2px); }
+  .lobby-card-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 14px; }
+  .lobby-card-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+  .lobby-card-desc { font-size: 13px; color: var(--text2); line-height: 1.5; }
+  .join-card { background: var(--surface); border-radius: var(--radius-lg); padding: 24px; border: 1.5px solid var(--border); }
+  .join-card-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+  .join-row { display: flex; gap: 10px; }
+  .join-input {
+    flex: 1; padding: 10px 14px; border-radius: var(--radius);
+    border: 1.5px solid var(--border2); font-size: 14px; color: var(--text);
+    outline: none; transition: border 0.2s;
+  }
+  .join-input:focus { border-color: var(--primary); }
+  .join-btn {
+    padding: 10px 20px; background: var(--primary); color: #fff; border: none;
+    border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background 0.2s; white-space: nowrap;
+  }
+  .join-btn:hover { background: var(--primary-dark); }
+  .recent-meetings { margin-top: 32px; }
+  .recent-title { font-size: 14px; font-weight: 600; color: var(--text2); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .recent-list { display: flex; flex-direction: column; gap: 8px; }
+  .recent-item {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--surface); border-radius: var(--radius); padding: 12px 16px;
+    border: 1px solid var(--border); cursor: pointer; transition: background 0.15s;
+  }
+  .recent-item:hover { background: var(--primary-light); }
+  .recent-icon { font-size: 22px; color: var(--primary); }
+  .recent-name { font-size: 14px; font-weight: 500; color: var(--text); flex: 1; }
+  .recent-time { font-size: 12px; color: var(--text3); }
+
+  /* ══════════════════════════════════════════
+     SHARE LINK MODAL
+  ══════════════════════════════════════════ */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5); z-index: 1000;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 18px;
+    padding: 32px; width: 460px; max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    position: relative;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: var(--surface2); cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center; color: var(--text2);
+  }
+  .modal-close:hover { background: var(--border); }
+  .modal-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .modal-sub { font-size: 13px; color: var(--text2); margin-bottom: 24px; }
+  .link-box {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border-radius: var(--radius);
+    padding: 10px 14px; margin-bottom: 14px; border: 1.5px solid var(--border);
+  }
+  .link-text { flex: 1; font-size: 13px; color: var(--primary); font-family: monospace; word-break: break-all; }
+  .copy-btn {
+    padding: 6px 14px; background: var(--primary); color: #fff; border: none;
+    border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .copy-btn:hover { background: var(--primary-dark); }
+  .share-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .share-opt {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+    border-radius: var(--radius); border: 1.5px solid var(--border); cursor: pointer;
+    font-size: 13px; font-weight: 500; color: var(--text2); background: var(--surface);
+    transition: all 0.15s;
+  }
+  .share-opt:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+  .share-opt i { font-size: 18px; }
+  .start-meeting-btn {
+    width: 100%; padding: 13px; background: var(--primary); color: #fff;
+    border: none; border-radius: var(--radius); font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .start-meeting-btn:hover { background: var(--primary-dark); }
+
+  /* ══════════════════════════════════════════
+     MEETING PAGE
+  ══════════════════════════════════════════ */
+  #meetingPage {
+    flex-direction: column;
+    height: 100vh;
+    background: #0d0d1a;
+    overflow: hidden;
+  }
+  /* Top bar */
+  .m-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; background: #12121f;
+    border-bottom: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+    z-index: 10;
+  }
+  .m-info { display: flex; align-items: center; gap: 10px; }
+  .m-logo-chip {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 14px; font-weight: 700; color: #fff;
+  }
+  .m-logo-dot { width: 8px; height: 8px; border-radius: 50%; background: #534AB7; }
+  .m-meeting-name { font-size: 14px; font-weight: 500; color: rgba(255,255,255,0.75); }
+  .m-id-chip {
+    font-size: 11px; color: rgba(255,255,255,0.45); background: rgba(255,255,255,0.07);
+    padding: 3px 9px; border-radius: 6px;
+  }
+  .m-rec { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #FCA5A5; }
+  .m-rec-dot { width: 6px; height: 6px; border-radius: 50%; background: #EF4444; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .m-top-right { display: flex; align-items: center; gap: 8px; }
+  .m-encrypt { font-size: 11px; color: #6EE7B7; background: rgba(6,95,70,0.3); padding: 3px 9px; border-radius: 6px; display: flex; align-items: center; gap: 4px; }
+  .m-icon-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);
+    background: transparent; color: rgba(255,255,255,0.6); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+    transition: background 0.15s;
+  }
+  .m-icon-btn:hover { background: rgba(255,255,255,0.08); }
+
+  /* Waiting room toast */
+  .waiting-toast {
+    display: none; position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
+    z-index: 100; background: #1e1e30; border: 1px solid rgba(83,74,183,0.5);
+    border-radius: 12px; padding: 12px 18px; min-width: 360px; max-width: 460px;
+  }
+  .waiting-toast.show { display: block; }
+  .wt-title { font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 10px; }
+  .wt-list { display: flex; flex-direction: column; gap: 8px; }
+  .wt-item { display: flex; align-items: center; gap: 10px; }
+  .wt-av { width: 30px; height: 30px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #fff; flex-shrink: 0; }
+  .wt-name { flex: 1; font-size: 13px; color: rgba(255,255,255,0.8); }
+  .wt-actions { display: flex; gap: 6px; }
+  .wt-admit { padding: 4px 12px; background: var(--success); color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .wt-admit:hover { background: #047857; }
+  .wt-deny { padding: 4px 12px; background: rgba(239,68,68,0.2); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.3); border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .wt-deny:hover { background: rgba(239,68,68,0.35); }
+
+  /* Main layout */
+  .m-main { display: flex; flex: 1; overflow: hidden; position: relative; }
+
+  /* Video grid */
+  .video-grid {
+    flex: 1; display: grid; gap: 8px; padding: 12px;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    overflow: hidden;
+  }
+  .video-grid.spotlight { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+  .video-grid.solo { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+  .video-tile {
+    background: #1a1a2e; border-radius: 12px; position: relative;
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: border 0.15s;
+    border: 2px solid transparent;
+  }
+  .video-tile:hover { border-color: rgba(83,74,183,0.5); }
+  .video-tile.speaking { border-color: #534AB7; }
+  .video-tile video { width: 100%; height: 100%; object-fit: cover; }
+  .tile-av { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; color: #fff; }
+  .tile-label {
+    position: absolute; bottom: 8px; left: 10px;
+    background: rgba(0,0,0,0.6); color: #fff; font-size: 11px;
+    padding: 3px 9px; border-radius: 6px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .tile-muted { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.5); color: #EF4444; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .tile-host-badge { position: absolute; top: 8px; left: 8px; background: rgba(83,74,183,0.85); color: #EEEDFE; font-size: 10px; padding: 2px 7px; border-radius: 5px; font-weight: 600; }
+  .screen-share-overlay {
+    position: absolute; inset: 0; background: #0d0d1a;
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    z-index: 5;
+  }
+  .screen-share-overlay.active { display: flex; }
+  .screen-share-overlay video { width: 100%; height: 100%; object-fit: contain; }
+  .screen-share-label {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(83,74,183,0.9); color: #EEEDFE; font-size: 12px;
+    padding: 4px 14px; border-radius: 7px;
+  }
+
+  /* Thumbnail strip (used in spotlight mode) */
+  .thumb-strip {
+    display: none; flex-direction: column; gap: 6px; padding: 8px 6px; background: #12121f;
+    border-left: 1px solid rgba(255,255,255,0.07); width: 110px; overflow-y: auto; flex-shrink: 0;
+  }
+  .thumb-strip.visible { display: flex; }
+  .strip-thumb {
+    width: 96px; height: 68px; background: #1a1a2e; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    border: 2px solid transparent; position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  .strip-thumb.active { border-color: var(--primary); }
+  .strip-thumb .tile-av { width: 36px; height: 36px; font-size: 14px; }
+  .strip-label { position: absolute; bottom: 3px; left: 0; right: 0; text-align: center; font-size: 9px; color: rgba(255,255,255,0.65); }
+
+  /* Sidebar */
+  .m-sidebar {
+    width: 280px; background: #12121f; border-left: 1px solid rgba(255,255,255,0.07);
+    display: flex; flex-direction: column; flex-shrink: 0;
+    transition: width 0.2s;
+  }
+  .m-sidebar.collapsed { width: 0; overflow: hidden; }
+  .m-sidebar-tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .m-stab {
+    flex: 1; padding: 11px 4px; font-size: 11px; font-weight: 600; text-align: center;
+    cursor: pointer; color: rgba(255,255,255,0.4); border-bottom: 2px solid transparent;
+    transition: color 0.15s; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .m-stab.active { color: #7F77DD; border-bottom-color: #7F77DD; }
+  .m-stab-content { flex: 1; overflow-y: auto; padding: 14px; }
+  .m-stab-panel { display: none; }
+  .m-stab-panel.active { display: block; }
+
+  /* Chat in meeting */
+  .m-chat-msgs { display: flex; flex-direction: column; gap: 12px; margin-bottom: 10px; }
+  .m-msg { }
+  .m-msg-header { display: flex; align-items: baseline; gap: 6px; margin-bottom: 2px; }
+  .m-msg-name { font-size: 12px; font-weight: 600; color: #a0a0c0; }
+  .m-msg-time { font-size: 10px; color: rgba(255,255,255,0.3); }
+  .m-msg-text { font-size: 13px; color: rgba(255,255,255,0.7); line-height: 1.5; }
+  .m-chat-input-row {
+    display: flex; gap: 6px; align-items: center;
+    padding: 10px 14px; border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .m-chat-input {
+    flex: 1; padding: 8px 12px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06);
+    font-size: 13px; color: #fff; outline: none;
+  }
+  .m-chat-input::placeholder { color: rgba(255,255,255,0.3); }
+  .m-chat-input:focus { border-color: rgba(83,74,183,0.6); }
+  .m-send-btn {
+    width: 32px; height: 32px; background: var(--primary); border: none;
+    border-radius: 8px; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px;
+  }
+  .m-send-btn:hover { background: var(--primary-dark); }
+
+  /* Participants in meeting */
+  .m-p-list { display: flex; flex-direction: column; gap: 4px; }
+  .m-p-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    border-radius: 8px; transition: background 0.15s; cursor: default;
+  }
+  .m-p-item:hover { background: rgba(255,255,255,0.05); }
+  .m-p-av { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+  .m-p-name { flex: 1; font-size: 13px; color: rgba(255,255,255,0.8); }
+  .m-p-role { font-size: 10px; color: var(--primary); font-weight: 600; }
+  .m-p-icons { display: flex; gap: 4px; font-size: 14px; color: rgba(255,255,255,0.35); }
+  .m-p-icons .off { color: #EF4444; }
+
+  /* Whiteboard full panel */
+  .wb-full { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+  .wb-toolbar { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .wb-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.55); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 15px; transition: all 0.15s;
+  }
+  .wb-btn:hover { background: rgba(255,255,255,0.1); }
+  .wb-btn.active { background: rgba(83,74,183,0.3); border-color: var(--primary); color: #7F77DD; }
+  .wb-canvas-wrap { flex: 1; border-radius: 8px; overflow: hidden; background: #fff; min-height: 320px; cursor: crosshair; }
+  .wb-full-canvas { display: block; width: 100%; height: 100%; }
+
+  /* Section labels in dark mode */
+  .m-section-label { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+
+  /* Bottom bar */
+  .m-bottombar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 20px; background: #12121f;
+    border-top: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+  }
+  .m-ctrl-group { display: flex; gap: 8px; align-items: center; }
+  .m-ctrl-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 7px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04); cursor: pointer; font-size: 10px;
+    color: rgba(255,255,255,0.5); transition: all 0.15s; min-width: 56px;
+    font-weight: 500;
+  }
+  .m-ctrl-btn i { font-size: 20px; color: rgba(255,255,255,0.5); }
+  .m-ctrl-btn:hover { background: rgba(255,255,255,0.1); }
+  .m-ctrl-btn.on i { color: #7F77DD; }
+  .m-ctrl-btn.on { border-color: rgba(83,74,183,0.5); }
+  .m-ctrl-btn.off i { color: #EF4444; }
+  .m-ctrl-btn.off { border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.07); }
+  .m-end-btn {
+    background: #DC2626; border: none; border-radius: 10px; color: #fff;
+    font-size: 13px; font-weight: 600; padding: 9px 22px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; transition: background 0.2s;
+  }
+  .m-end-btn:hover { background: #B91C1C; }
+  .m-timer { font-size: 13px; color: rgba(255,255,255,0.45); font-variant-numeric: tabular-nums; }
+
+  /* Notification toast */
+  .notif {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+    background: #1e1e30; border: 1px solid rgba(83,74,183,0.4); color: rgba(255,255,255,0.85);
+    border-radius: 10px; padding: 10px 18px; font-size: 13px; z-index: 999;
+    display: none; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .notif.show { display: flex; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+  /* ── File sharing in chat ── */
+  .m-file-msg {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(83,74,183,0.12); border: 1px solid rgba(83,74,183,0.3);
+    border-radius: 10px; padding: 10px 12px; margin-top: 4px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .m-file-msg:hover { background: rgba(83,74,183,0.22); }
+  .m-file-icon { font-size: 22px; color: #7F77DD; flex-shrink: 0; }
+  .m-file-info { flex: 1; min-width: 0; }
+  .m-file-name { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-file-size { font-size: 10px; color: rgba(255,255,255,0.4); margin-top: 1px; }
+  .m-file-dl { font-size: 16px; color: #7F77DD; }
+  .m-attach-btn {
+    width: 32px; height: 32px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; color: rgba(255,255,255,0.5); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+    transition: background 0.15s; flex-shrink: 0;
+  }
+  .m-attach-btn:hover { background: rgba(83,74,183,0.3); color: #7F77DD; }
+
+  /* ── Host control buttons in participant list ── */
+  .m-p-ctrl-btn {
+    width: 24px; height: 24px; border-radius: 6px; border: none;
+    background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.4);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; transition: all 0.15s;
+  }
+  .m-p-ctrl-btn:hover { background: rgba(239,68,68,0.2); color: #FCA5A5; }
+  .m-p-ctrl-btn.mute-btn:hover { background: rgba(83,74,183,0.25); color: #7F77DD; }
+  .m-host-actions {
+    display: flex; gap: 8px; margin-top: 14px; padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .m-host-action-btn {
+    flex: 1; padding: 8px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.6);
+    font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .m-host-action-btn:hover { background: rgba(83,74,183,0.2); border-color: rgba(83,74,183,0.4); color: #7F77DD; }
+
+  /* ── Confirmation modal ── */
+  .confirm-modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6); z-index: 2000;
+    align-items: center; justify-content: center;
+  }
+  .confirm-modal-overlay.active { display: flex; }
+  .confirm-modal {
+    background: #1e1e30; border: 1px solid rgba(83,74,183,0.35);
+    border-radius: 16px; padding: 28px 28px 24px; width: 360px; max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5); text-align: center;
+  }
+  .confirm-icon { font-size: 36px; color: #EF4444; margin-bottom: 12px; }
+  .confirm-title { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+  .confirm-sub { font-size: 13px; color: rgba(255,255,255,0.55); margin-bottom: 24px; line-height: 1.5; }
+  .confirm-btns { display: flex; gap: 10px; }
+  .confirm-cancel-btn {
+    flex: 1; padding: 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.7);
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+  }
+  .confirm-cancel-btn:hover { background: rgba(255,255,255,0.12); }
+  .confirm-end-btn {
+    flex: 1; padding: 11px; border-radius: 10px; border: none;
+    background: #DC2626; color: #fff;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+  }
+  .confirm-end-btn:hover { background: #B91C1C; }
+
+  /* ── New participant join animation ── */
+  @keyframes slideInParticipant {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .m-p-item.new-join { animation: slideInParticipant 0.35s ease forwards; }
+
+  /* Utilities */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ╔══════════════════════════════════════╗
+     ║         AUTH PAGE                   ║
+     ╚══════════════════════════════════════╝ -->
+<div id="authPage" class="page active">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon"><i class="ti ti-video"></i></div>
+      <span class="auth-logo-name">SyncSpace</span>
+    </div>
+    <p class="auth-tagline">Secure video meetings, screen sharing &amp; collaboration</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('signin')">Sign in</button>
+      <button class="auth-tab" onclick="switchAuthTab('signup')">Sign up</button>
+    </div>
+
+    <!-- Sign In -->
+    <div id="signinForm" class="auth-form active">
+      <div>
+        <div class="field-label">Email</div>
+        <input class="field-input" type="email" id="siEmail" placeholder="you@example.com">
+      </div>
+      <div>
+        <div class="field-label">Password</div>
+        <input class="field-input" type="password" id="siPass" placeholder="••••••••">
+      </div>
+      <button class="auth-btn" onclick="doSignIn()">Sign in</button>
+      <div class="auth-divider">or continue with</div>
+      <div class="social-row">
+        <button class="social-btn" onclick="doSignIn()"><i class="ti ti-brand-google"></i> Google</button>
+        <button class="social-btn" onclick="doSignIn()"><i class="ti ti-brand-github"></i> GitHub</button>
+      </div>
+    </div>
+
+    <!-- Sign Up -->
+    <div id="signupForm" class="auth-form">
+      <div>
+        <div class="field-label">Full Name</div>
+        <input class="field-input" type="text" id="suName" placeholder="Alex Johnson">
+      </div>
+      <div>
+        <div class="field-label">Email</div>
+        <input class="field-input" type="email" id="suEmail" placeholder="you@example.com">
+      </div>
+      <div>
+        <div class="field-label">Password</div>
+        <input class="field-input" type="password" id="suPass" placeholder="Create a password">
+      </div>
+      <button class="auth-btn" onclick="doSignUp()">Create account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════╗
+     ║         LOBBY PAGE                  ║
+     ╚══════════════════════════════════════╝ -->
+<div id="lobbyPage" class="page">
+  <nav class="lobby-nav">
+    <div class="lobby-logo">
+      <div class="lobby-logo-icon"><i class="ti ti-video"></i></div>
+      <span class="lobby-logo-name">SyncSpace</span>
+    </div>
+    <div class="user-chip" id="userChip">
+      <div class="user-chip-av" id="userAv">AJ</div>
+      <span class="user-chip-name" id="userChipName">Alex Johnson</span>
+      <i class="ti ti-chevron-down" style="font-size:13px;color:var(--text3)"></i>
+    </div>
+  </nav>
+
+  <div class="lobby-body">
+    <div class="lobby-center">
+      <div class="lobby-greeting" id="lobbyGreeting">Good morning, Alex 👋</div>
+      <div class="lobby-sub">Start a meeting or join one with a link</div>
+
+      <div class="lobby-actions">
+        <div class="lobby-card" onclick="createMeeting()">
+          <div class="lobby-card-icon" style="background:#EEEDFE"><i class="ti ti-plus" style="font-size:26px;color:var(--primary)"></i></div>
+          <div class="lobby-card-title">New meeting</div>
+          <div class="lobby-card-desc">Create an instant meeting and invite others with a shareable link</div>
+        </div>
+        <div class="lobby-card" onclick="document.getElementById('joinInput').focus()">
+          <div class="lobby-card-icon" style="background:#E1F5EE"><i class="ti ti-door-enter" style="font-size:26px;color:#059669"></i></div>
+          <div class="lobby-card-title">Join a meeting</div>
+          <div class="lobby-card-desc">Enter a meeting code or link to join an existing session</div>
+        </div>
+      </div>
+
+      <div class="join-card">
+        <div class="join-card-title">Join with a link or code</div>
+        <div class="join-row">
+          <input class="join-input" id="joinInput" placeholder="Enter meeting link or ID (e.g. 483-291-057)">
+          <button class="join-btn" onclick="joinMeeting()">Join now</button>
+        </div>
+      </div>
+
+      <div class="recent-meetings">
+        <div class="recent-title">Recent meetings</div>
+        <div class="recent-list">
+          <div class="recent-item" onclick="goToMeeting('Product Sprint Review')">
+            <i class="ti ti-video recent-icon"></i>
+            <span class="recent-name">Product Sprint Review</span>
+            <span class="recent-time">Today, 10:30 AM</span>
+          </div>
+          <div class="recent-item" onclick="goToMeeting('Design Sync')">
+            <i class="ti ti-video recent-icon"></i>
+            <span class="recent-name">Design Sync</span>
+            <span class="recent-time">Yesterday, 2:00 PM</span>
+          </div>
+          <div class="recent-item" onclick="goToMeeting('Q3 Planning')">
+            <i class="ti ti-video recent-icon"></i>
+            <span class="recent-name">Q3 Planning</span>
+            <span class="recent-time">Jun 8, 11:00 AM</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Share Link Modal ── -->
+<div class="modal-overlay" id="shareLinkModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('shareLinkModal')"><i class="ti ti-x"></i></button>
+    <div class="modal-title">Your meeting is ready</div>
+    <div class="modal-sub">Share the link below so others can request to join</div>
+    <div class="link-box">
+      <span class="link-text" id="meetingLink">https://syncspace.app/j/483-291-057</span>
+      <button class="copy-btn" onclick="copyLink()">Copy</button>
+    </div>
+    <div class="share-options">
+      <div class="share-opt" onclick="shareVia('whatsapp')"><i class="ti ti-brand-whatsapp" style="color:#25D366"></i> WhatsApp</div>
+      <div class="share-opt" onclick="shareVia('email')"><i class="ti ti-mail" style="color:var(--primary)"></i> Email</div>
+      <div class="share-opt" onclick="shareVia('slack')"><i class="ti ti-brand-slack" style="color:#E01E5A"></i> Slack</div>
+      <div class="share-opt" onclick="copyCodeOnly()"><i class="ti ti-copy"></i> Copy code only</div>
+    </div>
+    <button class="start-meeting-btn" onclick="startMeeting()">
+      <i class="ti ti-video"></i> Start meeting now
+    </button>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════╗
+     ║         MEETING PAGE                ║
+     ╚══════════════════════════════════════╝ -->
+<div id="meetingPage" class="page">
+
+  <!-- Top bar -->
+  <div class="m-topbar">
+    <div class="m-info">
+      <div class="m-logo-chip"><div class="m-logo-dot"></div>SyncSpace</div>
+      <span class="m-meeting-name" id="mMeetingName">Product Sprint Review</span>
+      <span class="m-id-chip" id="mMeetingId">483-291-057</span>
+      <span class="m-rec"><span class="m-rec-dot"></span>REC</span>
+    </div>
+    <div class="m-top-right">
+      <span class="m-encrypt"><i class="ti ti-lock"></i> Encrypted</span>
+      <button class="m-icon-btn" title="Copy meeting link" onclick="copyMeetingLink()"><i class="ti ti-user-plus"></i></button>
+      <button class="m-icon-btn" title="Toggle sidebar" onclick="toggleSidebar()"><i class="ti ti-layout-sidebar-right"></i></button>
+      <button class="m-icon-btn" title="Settings"><i class="ti ti-settings"></i></button>
+    </div>
+  </div>
+
+  <!-- Waiting Room Toast -->
+  <div class="waiting-toast" id="waitingToast">
+    <div class="wt-title"><i class="ti ti-door-enter" style="vertical-align:-2px;margin-right:5px"></i> Waiting to join</div>
+    <div class="wt-list" id="waitingList"></div>
+  </div>
+
+  <!-- Main -->
+  <div class="m-main">
+
+    <!-- Video grid + screen share overlay -->
+    <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative">
+      <!-- Screen share overlay -->
+      <div class="screen-share-overlay" id="screenShareOverlay">
+        <video id="screenShareVideo" autoplay muted playsinline style="width:100%;height:100%;object-fit:contain"></video>
+        <div class="screen-share-label"><i class="ti ti-screen-share" style="vertical-align:-2px"></i> You are sharing your screen</div>
+      </div>
+
+      <div class="video-grid" id="videoGrid">
+        <!-- Tile 0: You -->
+        <div class="video-tile speaking" id="tile0" onclick="spotlightTile(0)">
+          <video id="localVideo" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;display:none"></video>
+          <div class="tile-av" id="tile0Av" style="background:#534AB7">AJ</div>
+          <div class="tile-label"><i class="ti ti-microphone" style="font-size:11px"></i> <span id="tile0Name">You</span></div>
+          <div class="tile-host-badge">Host</div>
+        </div>
+        <!-- Tile 1 -->
+        <div class="video-tile" id="tile1" onclick="spotlightTile(1)">
+          <div class="tile-av" style="background:#0F6E56">SR</div>
+          <div class="tile-label">Sarah R.</div>
+          <div class="tile-muted"><i class="ti ti-microphone-off"></i></div>
+        </div>
+        <!-- Tile 2 -->
+        <div class="video-tile" id="tile2" onclick="spotlightTile(2)">
+          <div class="tile-av" style="background:#993C1D">MK</div>
+          <div class="tile-label">Mia K.</div>
+        </div>
+        <!-- Tile 3 -->
+        <div class="video-tile" id="tile3" onclick="spotlightTile(3)">
+          <div class="tile-av" style="background:#185FA5">DJ</div>
+          <div class="tile-label">Dev J.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thumb strip (spotlight mode) -->
+    <div class="thumb-strip" id="thumbStrip">
+      <div class="strip-thumb active" id="strip0" onclick="spotlightTile(0)">
+        <div class="tile-av" style="background:#534AB7;width:38px;height:38px;font-size:14px">AJ</div>
+        <div class="strip-label">You</div>
+      </div>
+      <div class="strip-thumb" id="strip1" onclick="spotlightTile(1)">
+        <div class="tile-av" style="background:#0F6E56;width:38px;height:38px;font-size:14px">SR</div>
+        <div class="strip-label">Sarah R.</div>
+      </div>
+      <div class="strip-thumb" id="strip2" onclick="spotlightTile(2)">
+        <div class="tile-av" style="background:#993C1D;width:38px;height:38px;font-size:14px">MK</div>
+        <div class="strip-label">Mia K.</div>
+      </div>
+      <div class="strip-thumb" id="strip3" onclick="spotlightTile(3)">
+        <div class="tile-av" style="background:#185FA5;width:38px;height:38px;font-size:14px">DJ</div>
+        <div class="strip-label">Dev J.</div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="m-sidebar" id="mSidebar">
+      <div class="m-sidebar-tabs">
+        <div class="m-stab active" onclick="switchMTab('mchat',this)">Chat</div>
+        <div class="m-stab" onclick="switchMTab('mpeople',this)">People</div>
+        <div class="m-stab" onclick="switchMTab('mboard',this)">Board</div>
+      </div>
+      <div class="m-stab-content" id="mSidebarContent">
+
+        <!-- Chat -->
+        <div class="m-stab-panel active" id="mchat">
+          <div class="m-chat-msgs" id="mChatMsgs">
+            <div class="m-msg">
+              <div class="m-msg-header"><span class="m-msg-name">Sarah R.</span><span class="m-msg-time">10:42</span></div>
+              <div class="m-msg-text">Hey everyone, can we look at the Q3 designs?</div>
+            </div>
+            <div class="m-msg">
+              <div class="m-msg-header"><span class="m-msg-name">Mia K.</span><span class="m-msg-time">10:44</span></div>
+              <div class="m-msg-text">Sure! Starting screen share now.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- People -->
+        <div class="m-stab-panel" id="mpeople">
+          <div class="m-section-label" id="mParticipantCount">In meeting (4)</div>
+          <div class="m-p-list" id="mParticipantList">
+            <div class="m-p-item">
+              <div class="m-p-av" style="background:rgba(83,74,183,0.3);color:#7F77DD">AJ</div>
+              <div style="flex:1"><div class="m-p-name">You <span class="m-p-role">Host</span></div></div>
+              <div class="m-p-icons"><i class="ti ti-microphone"></i><i class="ti ti-video"></i></div>
+            </div>
+            <div class="m-p-item" id="p_sarah">
+              <div class="m-p-av" style="background:rgba(15,110,86,0.3);color:#5DCAA5">SR</div>
+              <div style="flex:1"><div class="m-p-name">Sarah R.</div></div>
+              <div class="m-p-icons"><i class="ti ti-microphone-off off"></i><i class="ti ti-video"></i></div>
+              <div style="display:flex;gap:4px;margin-left:4px">
+                <button class="m-p-ctrl-btn mute-btn" title="Mute/Unmute" onclick="muteParticipant('p_sarah','Sarah R.',this)"><i class="ti ti-microphone-off"></i></button>
+                <button class="m-p-ctrl-btn" title="Remove" onclick="removeParticipant('p_sarah','Sarah R.')"><i class="ti ti-user-minus"></i></button>
+              </div>
+            </div>
+            <div class="m-p-item" id="p_mia">
+              <div class="m-p-av" style="background:rgba(153,60,29,0.3);color:#F0997B">MK</div>
+              <div style="flex:1"><div class="m-p-name">Mia K.</div></div>
+              <div class="m-p-icons"><i class="ti ti-microphone"></i><i class="ti ti-video"></i></div>
+              <div style="display:flex;gap:4px;margin-left:4px">
+                <button class="m-p-ctrl-btn mute-btn" title="Mute/Unmute" onclick="muteParticipant('p_mia','Mia K.',this)"><i class="ti ti-microphone-off"></i></button>
+                <button class="m-p-ctrl-btn" title="Remove" onclick="removeParticipant('p_mia','Mia K.')"><i class="ti ti-user-minus"></i></button>
+              </div>
+            </div>
+            <div class="m-p-item" id="p_dev">
+              <div class="m-p-av" style="background:rgba(24,95,165,0.3);color:#85B7EB">DJ</div>
+              <div style="flex:1"><div class="m-p-name">Dev J.</div></div>
+              <div class="m-p-icons"><i class="ti ti-microphone"></i><i class="ti ti-video-off off"></i></div>
+              <div style="display:flex;gap:4px;margin-left:4px">
+                <button class="m-p-ctrl-btn mute-btn" title="Mute/Unmute" onclick="muteParticipant('p_dev','Dev J.',this)"><i class="ti ti-microphone-off"></i></button>
+                <button class="m-p-ctrl-btn" title="Remove" onclick="removeParticipant('p_dev','Dev J.')"><i class="ti ti-user-minus"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="m-host-actions">
+            <button class="m-host-action-btn" id="muteAllBtn" onclick="muteAllParticipants()">🔇 Mute All</button>
+            <button class="m-host-action-btn" onclick="triggerWaitingRoom()" style="color:rgba(255,255,255,0.5)">
+              + Simulate Join
+            </button>
+          </div>
+        </div>
+
+        <!-- Whiteboard -->
+        <div class="m-stab-panel" id="mboard" style="height:calc(100% - 0px)">
+          <div class="wb-full">
+            <div class="m-section-label">Collaborative whiteboard</div>
+            <div class="wb-toolbar">
+              <button class="wb-btn active" id="wb-pen" onclick="wbSetTool('pen')" title="Pen"><i class="ti ti-pencil"></i></button>
+              <button class="wb-btn" id="wb-line" onclick="wbSetTool('line')" title="Line"><i class="ti ti-line"></i></button>
+              <button class="wb-btn" id="wb-rect" onclick="wbSetTool('rect')" title="Rectangle"><i class="ti ti-square"></i></button>
+              <button class="wb-btn" id="wb-circle" onclick="wbSetTool('circle')" title="Circle"><i class="ti ti-circle"></i></button>
+              <button class="wb-btn" id="wb-text" onclick="wbSetTool('text')" title="Text"><i class="ti ti-cursor-text"></i></button>
+              <button class="wb-btn" id="wb-eraser" onclick="wbSetTool('eraser')" title="Eraser"><i class="ti ti-eraser"></i></button>
+              <input type="color" id="wbColor" value="#534AB7" title="Color" style="width:28px;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);padding:2px;cursor:pointer;background:#1e1e30">
+              <input type="range" id="wbSize" min="1" max="24" value="3" style="flex:1;height:28px;min-width:40px" title="Size">
+              <button class="wb-btn" onclick="wbClear()" title="Clear all"><i class="ti ti-trash"></i></button>
+              <button class="wb-btn" onclick="wbUndo()" title="Undo"><i class="ti ti-arrow-back-up"></i></button>
+            </div>
+            <div class="wb-canvas-wrap" id="wbWrap">
+              <canvas id="wbCanvas" class="wb-full-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="m-chat-input-row" id="mChatInputRow">
+        <input type="file" id="fileShareInput" style="display:none" onchange="handleFileShare(event)">
+        <button class="m-attach-btn" onclick="triggerFileShare()" title="Share a file"><i class="ti ti-paperclip"></i></button>
+        <input class="m-chat-input" id="mMsgInput" placeholder="Message everyone…" onkeydown="mSendMsg(event)">
+        <button class="m-send-btn" onclick="mSendMsg({key:'Enter'})"><i class="ti ti-send"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom bar -->
+  <div class="m-bottombar">
+    <div class="m-ctrl-group">
+      <button class="m-ctrl-btn on" id="mMicBtn" onclick="mToggle('mic')">
+        <i class="ti ti-microphone" id="mMicIcon"></i><span>Mic</span>
+      </button>
+      <button class="m-ctrl-btn on" id="mCamBtn" onclick="mToggle('cam')">
+        <i class="ti ti-video" id="mCamIcon"></i><span>Camera</span>
+      </button>
+      <button class="m-ctrl-btn" id="mShareBtn" onclick="startScreenShare()">
+        <i class="ti ti-screen-share" id="mShareIcon"></i><span>Share</span>
+      </button>
+      <button class="m-ctrl-btn" id="mHandBtn" onclick="mToggle('hand')">
+        <i class="ti ti-hand-stop" id="mHandIcon"></i><span>Hand</span>
+      </button>
+      <button class="m-ctrl-btn" onclick="switchMTab('mboard', document.querySelectorAll('.m-stab')[2]);document.getElementById('mSidebar').classList.remove('collapsed')">
+        <i class="ti ti-pencil"></i><span>Board</span>
+      </button>
+      <button class="m-ctrl-btn" onclick="triggerFileShare()">
+        <i class="ti ti-paperclip"></i><span>Share File</span>
+      </button>
+    </div>
+    <span class="m-timer" id="mTimer">00:00:00</span>
+    <button class="m-end-btn" onclick="endMeeting()">
+      <i class="ti ti-phone-off"></i> End call
+    </button>
+  </div>
+</div>
+
+<!-- End Meeting Confirmation Modal -->
+<div class="confirm-modal-overlay" id="endConfirmModal">
+  <div class="confirm-modal">
+    <div class="confirm-icon"><i class="ti ti-phone-off"></i></div>
+    <div class="confirm-title">End meeting?</div>
+    <div class="confirm-sub">This will end the meeting for all participants. This action cannot be undone.</div>
+    <div class="confirm-btns">
+      <button class="confirm-cancel-btn" onclick="cancelEndMeeting()">Cancel</button>
+      <button class="confirm-end-btn" onclick="confirmEndMeeting()"><i class="ti ti-phone-off"></i> End for all</button>
+    </div>
+  </div>
+</div>
+
+<!-- Notification toast -->
+<div class="notif" id="notif"><i class="ti ti-check"></i><span id="notifText">Done!</span></div>
+
+<script>
+/* ══════════════════ STATE ══════════════════ */
+let currentUser = { name: 'Alex Johnson', initials: 'AJ' };
+let currentMeetingName = 'Product Sprint Review';
+let currentMeetingId = '483-291-057';
+let sidebarOpen = true;
+let spotlightMode = false;
+let screenStream = null;
+let localStream = null;
+let meetingTimer = null;
+let meetingSeconds = 0;
+
+/* ══════════════════ AUTH ══════════════════ */
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (tab==='signin' && i===0)||(tab==='signup' && i===1)));
+  document.getElementById('signinForm').classList.toggle('active', tab === 'signin');
+  document.getElementById('signupForm').classList.toggle('active', tab === 'signup');
+}
+
+function doSignIn() {
+  const email = document.getElementById('siEmail').value.trim() || 'alex@example.com';
+  const name = email.split('@')[0].replace(/[^a-zA-Z ]/g,' ').trim();
+  const words = name.split(' ');
+  currentUser.name = words.map(w => w[0].toUpperCase() + w.slice(1)).join(' ') || 'Alex Johnson';
+  currentUser.initials = words.map(w => w[0]?.toUpperCase() || '').join('').slice(0,2) || 'AJ';
+  enterLobby();
+}
+
+function doSignUp() {
+  const name = document.getElementById('suName').value.trim() || 'Alex Johnson';
+  currentUser.name = name;
+  const parts = name.split(' ');
+  currentUser.initials = parts.map(p=>p[0]?.toUpperCase()||'').join('').slice(0,2) || 'AJ';
+  enterLobby();
+}
+
+/* ══════════════════ LOBBY ══════════════════ */
+function enterLobby() {
+  showPage('lobbyPage');
+  document.getElementById('userAv').textContent = currentUser.initials;
+  document.getElementById('userChipName').textContent = currentUser.name;
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('lobbyGreeting').textContent = `${greet}, ${currentUser.name.split(' ')[0]} 👋`;
+}
+
+function createMeeting() {
+  const id = Math.floor(Math.random() * 900000000 + 100000000);
+  const formatted = `${String(id).slice(0,3)}-${String(id).slice(3,6)}-${String(id).slice(6,9)}`;
+  currentMeetingId = formatted;
+  currentMeetingName = 'Instant meeting';
+  const link = `https://syncspace.app/j/${formatted}`;
+  document.getElementById('meetingLink').textContent = link;
+  document.getElementById('shareLinkModal').classList.add('active');
+}
+
+function joinMeeting() {
+  const val = document.getElementById('joinInput').value.trim();
+  if (!val) { showNotif('Please enter a meeting code'); return; }
+  currentMeetingId = val;
+  currentMeetingName = 'Meeting ' + val;
+  goToMeeting(currentMeetingName);
+}
+
+function goToMeeting(name) {
+  currentMeetingName = name;
+  startMeeting();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+function copyLink() {
+  const link = document.getElementById('meetingLink').textContent;
+  navigator.clipboard.writeText(link).catch(()=>{});
+  showNotif('Link copied to clipboard!');
+}
+
+function copyMeetingLink() {
+  const link = `https://syncspace.app/j/${currentMeetingId}`;
+  navigator.clipboard.writeText(link).catch(()=>{});
+  showNotif('Meeting link copied!');
+}
+
+function shareVia(platform) {
+  const link = document.getElementById('meetingLink').textContent;
+  const text = `Join my SyncSpace meeting: ${link}`;
+  if (platform === 'whatsapp') window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  else if (platform === 'email') window.open(`mailto:?subject=Join my SyncSpace meeting&body=${encodeURIComponent(text)}`, '_blank');
+  else if (platform === 'slack') { navigator.clipboard.writeText(link).catch(()=>{}); showNotif('Link copied — paste into Slack!'); }
+}
+
+function copyCodeOnly() {
+  navigator.clipboard.writeText(currentMeetingId).catch(()=>{});
+  showNotif('Meeting code copied!');
+}
+
+/* ══════════════════ MEETING ══════════════════ */
+function startMeeting() {
+  closeModal('shareLinkModal');
+  document.getElementById('mMeetingName').textContent = currentMeetingName;
+  document.getElementById('mMeetingId').textContent = currentMeetingId;
+  document.getElementById('tile0Name').textContent = 'You';
+  document.getElementById('tile0Av').textContent = currentUser.initials;
+  showPage('meetingPage');
+  startMeetingTimer();
+  initWhiteboard();
+  requestCameraAccess();
+
+  // Simulate a join request after 4 seconds
+  setTimeout(() => triggerWaitingRoom(), 4000);
+}
+
+function requestCameraAccess() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+    .then(stream => {
+      localStream = stream;
+      const v = document.getElementById('localVideo');
+      v.srcObject = stream;
+      v.style.display = 'block';
+      document.getElementById('tile0Av').style.display = 'none';
+    })
+    .catch(() => { /* camera denied — show avatar instead */ });
+}
+
+function endMeeting() {
+  document.getElementById('endConfirmModal').classList.add('active');
+}
+
+function confirmEndMeeting() {
+  document.getElementById('endConfirmModal').classList.remove('active');
+  if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  clearInterval(meetingTimer);
+  meetingSeconds = 0;
+  document.getElementById('mTimer').textContent = '00:00:00';
+  document.getElementById('localVideo').srcObject = null;
+  document.getElementById('localVideo').style.display = 'none';
+  document.getElementById('tile0Av').style.display = 'flex';
+  document.getElementById('screenShareOverlay').classList.remove('active');
+  showPage('lobbyPage');
+}
+
+function cancelEndMeeting() {
+  document.getElementById('endConfirmModal').classList.remove('active');
+}
+
+/* ══════════════════ WAITING ROOM ══════════════════ */
+const mockUsers = [
+  { initials: 'LT', name: 'Lisa T.', color: '#185FA5' },
+  { initials: 'RK', name: 'Raj K.', color: '#3C3489' },
+  { initials: 'NM', name: 'Nina M.', color: '#993C1D' },
+];
+let mockIdx = 0;
+
+function triggerWaitingRoom() {
+  const u = mockUsers[mockIdx % mockUsers.length];
+  mockIdx++;
+  const list = document.getElementById('waitingList');
+  const id = 'wt_' + Date.now();
+  const item = document.createElement('div');
+  item.className = 'wt-item';
+  item.id = id;
+  item.innerHTML = `
+    <div class="wt-av" style="background:${u.color}">${u.initials}</div>
+    <span class="wt-name">${u.name} wants to join</span>
+    <div class="wt-actions">
+      <button class="wt-admit" onclick="admitUser('${id}','${u.name}','${u.initials}','${u.color}')">Admit</button>
+      <button class="wt-deny" onclick="denyUser('${id}','${u.name}')">Deny</button>
+    </div>`;
+  list.appendChild(item);
+  document.getElementById('waitingToast').classList.add('show');
+}
+
+function admitUser(id, name, initials, color) {
+  document.getElementById(id)?.remove();
+  checkWaitingEmpty();
+  showNotif(`${name} has been admitted`);
+  // Add to participants list
+  addParticipantToList(name, initials, color);
+}
+
+function addParticipantToList(name, initials, color) {
+  const list = document.getElementById('mParticipantList');
+  const count = document.getElementById('mParticipantCount');
+  const pid = 'p_' + Date.now();
+  const item = document.createElement('div');
+  item.className = 'm-p-item new-join';
+  item.id = pid;
+  item.innerHTML = `
+    <div class="m-p-av" style="background:${color}33;color:${color}">${initials}</div>
+    <div style="flex:1"><div class="m-p-name">${name}</div></div>
+    <div class="m-p-icons">
+      <i class="ti ti-microphone"></i>
+      <i class="ti ti-video"></i>
+    </div>
+    <div style="display:flex;gap:4px;margin-left:4px">
+      <button class="m-p-ctrl-btn mute-btn" title="Mute" onclick="muteParticipant('${pid}','${name}',this)"><i class="ti ti-microphone-off"></i></button>
+      <button class="m-p-ctrl-btn" title="Remove" onclick="removeParticipant('${pid}','${name}')"><i class="ti ti-user-minus"></i></button>
+    </div>`;
+  list.appendChild(item);
+  // Update count
+  const allItems = list.querySelectorAll('.m-p-item');
+  count.textContent = `In meeting (${allItems.length})`;
+  showNotif(`${name} joined the meeting`);
+}
+
+function denyUser(id, name) {
+  document.getElementById(id)?.remove();
+  checkWaitingEmpty();
+  showNotif(`${name} was removed from waiting`);
+}
+
+function checkWaitingEmpty() {
+  if (document.getElementById('waitingList').children.length === 0)
+    document.getElementById('waitingToast').classList.remove('show');
+}
+
+/* ══════════════════ HOST CONTROLS ══════════════════ */
+function removeParticipant(pid, name) {
+  document.getElementById(pid)?.remove();
+  const list = document.getElementById('mParticipantList');
+  const count = document.getElementById('mParticipantCount');
+  const allItems = list.querySelectorAll('.m-p-item');
+  count.textContent = `In meeting (${allItems.length})`;
+  showNotif(`${name} was removed from the meeting`);
+}
+
+function muteParticipant(pid, name, btn) {
+  const item = document.getElementById(pid);
+  if (!item) return;
+  const micIcon = item.querySelector('.m-p-icons .ti-microphone, .m-p-icons .ti-microphone-off');
+  if (micIcon) {
+    if (micIcon.classList.contains('ti-microphone')) {
+      micIcon.classList.replace('ti-microphone', 'ti-microphone-off');
+      micIcon.classList.add('off');
+      showNotif(`${name} has been muted`);
+    } else {
+      micIcon.classList.replace('ti-microphone-off', 'ti-microphone');
+      micIcon.classList.remove('off');
+      showNotif(`${name} has been unmuted`);
+    }
+  }
+}
+
+let allMuted = false;
+function muteAllParticipants() {
+  allMuted = !allMuted;
+  const btn = document.getElementById('muteAllBtn');
+  document.querySelectorAll('#mParticipantList .m-p-icons').forEach(icons => {
+    const mic = icons.querySelector('i[class*="ti-microphone"]');
+    if (!mic) return;
+    if (allMuted) {
+      mic.className = 'ti ti-microphone-off off';
+    } else {
+      mic.className = 'ti ti-microphone';
+    }
+  });
+  btn.textContent = allMuted ? '🔊 Unmute All' : '🔇 Mute All';
+  showNotif(allMuted ? 'All participants muted' : 'All participants unmuted');
+}
+
+/* ══════════════════ FILE SHARING ══════════════════ */
+let sharedFiles = [];
+
+function triggerFileShare() {
+  document.getElementById('fileShareInput').click();
+}
+
+function handleFileShare(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  sharedFiles.push({ name: file.name, size: file.size, url: URL.createObjectURL(file), type: file.type });
+  addFileToChat(file.name, file.size, sharedFiles[sharedFiles.length - 1].url, file.type);
+  showNotif(`File "${file.name}" shared in chat`);
+  // Auto-switch to chat tab
+  const chatTab = document.querySelector('.m-stab');
+  switchMTab('mchat', chatTab);
+  document.getElementById('mSidebar').classList.remove('collapsed');
+  sidebarOpen = true;
+}
+
+function getFileIcon(type) {
+  if (type.startsWith('image/')) return 'ti-photo';
+  if (type === 'application/pdf') return 'ti-file-type-pdf';
+  if (type.includes('word') || type.includes('document')) return 'ti-file-type-doc';
+  if (type.includes('sheet') || type.includes('excel')) return 'ti-file-type-xls';
+  if (type.includes('presentation') || type.includes('powerpoint')) return 'ti-file-type-ppt';
+  if (type.startsWith('video/')) return 'ti-file-type-video';
+  if (type.startsWith('audio/')) return 'ti-music';
+  return 'ti-file';
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+function addFileToChat(name, size, url, type) {
+  const msgs = document.getElementById('mChatMsgs');
+  const now = new Date();
+  const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const d = document.createElement('div');
+  d.className = 'm-msg';
+  d.innerHTML = `
+    <div class="m-msg-header">
+      <span class="m-msg-name" style="color:#7F77DD">${currentUser.name.split(' ')[0]}</span>
+      <span class="m-msg-time">${time}</span>
+    </div>
+    <a class="m-file-msg" href="${url}" download="${name}" target="_blank" title="Click to open/download">
+      <i class="ti ${getFileIcon(type)} m-file-icon"></i>
+      <div class="m-file-info">
+        <div class="m-file-name">${name}</div>
+        <div class="m-file-size">${formatBytes(size)} · Click to open</div>
+      </div>
+      <i class="ti ti-download m-file-dl"></i>
+    </a>`;
+  msgs.appendChild(d);
+  d.scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ══════════════════ SCREEN SHARE ══════════════════ */
+async function startScreenShare() {
+  if (screenStream) {
+    stopScreenShare();
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    screenStream = stream;
+    const overlay = document.getElementById('screenShareOverlay');
+    const vid = document.getElementById('screenShareVideo');
+    vid.srcObject = stream;
+    overlay.classList.add('active');
+    const btn = document.getElementById('mShareBtn');
+    btn.classList.remove('on'); btn.classList.add('on');
+    document.getElementById('mShareIcon').className = 'ti ti-screen-share-off';
+    btn.querySelector('span').textContent = 'Stop';
+    stream.getVideoTracks()[0].addEventListener('ended', stopScreenShare);
+    showNotif('Screen sharing started');
+  } catch (e) {
+    if (e.name !== 'NotAllowedError') showNotif('Could not start screen share');
+  }
+}
+
+function stopScreenShare() {
+  if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
+  document.getElementById('screenShareOverlay').classList.remove('active');
+  const btn = document.getElementById('mShareBtn');
+  btn.classList.remove('on');
+  document.getElementById('mShareIcon').className = 'ti ti-screen-share';
+  btn.querySelector('span').textContent = 'Share';
+  showNotif('Screen sharing stopped');
+}
+
+/* ══════════════════ CONTROLS ══════════════════ */
+function mToggle(type) {
+  const btn = document.getElementById('m' + type[0].toUpperCase() + type.slice(1) + 'Btn');
+  const icon = document.getElementById('m' + type[0].toUpperCase() + type.slice(1) + 'Icon');
+  const isOn = btn.classList.contains('on');
+  if (isOn) {
+    btn.classList.remove('on'); btn.classList.add('off');
+    if (type === 'mic') {
+      icon.className = 'ti ti-microphone-off';
+      if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = false);
+    } else if (type === 'cam') {
+      icon.className = 'ti ti-video-off';
+      if (localStream) localStream.getVideoTracks().forEach(t => t.enabled = false);
+      document.getElementById('localVideo').style.display = 'none';
+      document.getElementById('tile0Av').style.display = 'flex';
+    } else if (type === 'hand') {
+      icon.className = 'ti ti-hand-stop'; btn.classList.remove('off'); btn.classList.add('on');
+      showNotif('Hand lowered');
+    }
+  } else {
+    btn.classList.remove('off'); btn.classList.add('on');
+    if (type === 'mic') {
+      icon.className = 'ti ti-microphone';
+      if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = true);
+    } else if (type === 'cam') {
+      icon.className = 'ti ti-video';
+      if (localStream) {
+        localStream.getVideoTracks().forEach(t => t.enabled = true);
+        document.getElementById('localVideo').style.display = 'block';
+        document.getElementById('tile0Av').style.display = 'none';
+      }
+    } else if (type === 'hand') {
+      icon.className = 'ti ti-hand-stop';
+      showNotif('Hand raised ✋');
+    }
+  }
+}
+
+/* ══════════════════ SIDEBAR / TABS ══════════════════ */
+function toggleSidebar() {
+  sidebarOpen = !sidebarOpen;
+  document.getElementById('mSidebar').classList.toggle('collapsed', !sidebarOpen);
+}
+
+function switchMTab(name, el) {
+  document.querySelectorAll('.m-stab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.m-stab-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(name).classList.add('active');
+  document.getElementById('mChatInputRow').style.display = name === 'mchat' ? 'flex' : 'none';
+  if (name === 'mboard') resizeWhiteboard();
+}
+
+/* ══════════════════ CHAT ══════════════════ */
+function mSendMsg(e) {
+  if (e.key !== 'Enter') return;
+  const inp = document.getElementById('mMsgInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  const msgs = document.getElementById('mChatMsgs');
+  const now = new Date();
+  const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const d = document.createElement('div');
+  d.className = 'm-msg';
+  d.innerHTML = `<div class="m-msg-header"><span class="m-msg-name" style="color:#7F77DD">${currentUser.name.split(' ')[0]}</span><span class="m-msg-time">${time}</span></div><div class="m-msg-text">${val}</div>`;
+  msgs.appendChild(d);
+  d.scrollIntoView({ behavior: 'smooth' });
+  inp.value = '';
+}
+
+/* ══════════════════ SPOTLIGHT ══════════════════ */
+function spotlightTile(idx) {
+  const grid = document.getElementById('videoGrid');
+  const strip = document.getElementById('thumbStrip');
+  if (!spotlightMode) {
+    spotlightMode = true;
+    grid.className = 'video-grid spotlight';
+    strip.classList.add('visible');
+    const tiles = document.querySelectorAll('.video-tile');
+    tiles.forEach((t,i) => t.style.display = i === idx ? 'flex' : 'none');
+    document.querySelectorAll('.strip-thumb').forEach((s,i) => s.classList.toggle('active', i === idx));
+  } else {
+    const tiles = document.querySelectorAll('.video-tile');
+    const allVisible = Array.from(tiles).every(t => t.style.display !== 'none');
+    if (allVisible) {
+      tiles.forEach((t,i) => t.style.display = i === idx ? 'flex' : 'none');
+      document.querySelectorAll('.strip-thumb').forEach((s,i) => s.classList.toggle('active', i === idx));
+    } else {
+      spotlightMode = false;
+      tiles.forEach(t => t.style.display = 'flex');
+      grid.className = 'video-grid';
+      strip.classList.remove('visible');
+    }
+  }
+}
+
+/* ══════════════════ WHITEBOARD ══════════════════ */
+let wbCtx, wbCanvas, wbTool = 'pen', wbDrawing = false, wbStart, wbSnap, wbHistory = [];
+
+function initWhiteboard() {
+  wbCanvas = document.getElementById('wbCanvas');
+  wbCtx = wbCanvas.getContext('2d');
+  resizeWhiteboard();
+  wbCanvas.addEventListener('mousedown', wbDown);
+  wbCanvas.addEventListener('mousemove', wbMove);
+  wbCanvas.addEventListener('mouseup', wbUp);
+  wbCanvas.addEventListener('mouseleave', wbUp);
+  wbCanvas.addEventListener('touchstart', e => { e.preventDefault(); wbDown(e.touches[0]); }, { passive: false });
+  wbCanvas.addEventListener('touchmove', e => { e.preventDefault(); wbMove(e.touches[0]); }, { passive: false });
+  wbCanvas.addEventListener('touchend', e => { e.preventDefault(); wbUp(); }, { passive: false });
+}
+
+function resizeWhiteboard() {
+  if (!wbCanvas) return;
+  const wrap = document.getElementById('wbWrap');
+  const snap = wbCtx ? wbCtx.getImageData(0, 0, wbCanvas.width, wbCanvas.height) : null;
+  wbCanvas.width = wrap.clientWidth || 230;
+  wbCanvas.height = wrap.clientHeight || 320;
+  if (snap) wbCtx.putImageData(snap, 0, 0);
+}
+
+function wbSetTool(t) {
+  wbTool = t;
+  document.querySelectorAll('.wb-btn[id^="wb-"]').forEach(b => b.classList.remove('active'));
+  const el = document.getElementById('wb-' + t);
+  if (el) el.classList.add('active');
+}
+
+function getPos(e) {
+  const r = wbCanvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * (wbCanvas.width / r.width), y: (e.clientY - r.top) * (wbCanvas.height / r.height) };
+}
+
+function wbDown(e) {
+  wbDrawing = true;
+  wbStart = getPos(e);
+  wbSnap = wbCtx.getImageData(0, 0, wbCanvas.width, wbCanvas.height);
+  if (wbTool === 'text') {
+    const txt = prompt('Enter text:');
+    if (txt) {
+      wbCtx.fillStyle = document.getElementById('wbColor').value;
+      wbCtx.font = `${document.getElementById('wbSize').value * 4 + 10}px sans-serif`;
+      wbCtx.fillText(txt, wbStart.x, wbStart.y);
+      wbHistory.push(wbCtx.getImageData(0, 0, wbCanvas.width, wbCanvas.height));
+    }
+    wbDrawing = false;
+  }
+}
+
+function wbMove(e) {
+  if (!wbDrawing) return;
+  const pos = getPos(e);
+  const color = document.getElementById('wbColor').value;
+  const size = parseInt(document.getElementById('wbSize').value);
+  wbCtx.lineWidth = size;
+  wbCtx.lineCap = 'round';
+  wbCtx.lineJoin = 'round';
+
+  if (wbTool === 'pen') {
+    wbCtx.strokeStyle = color;
+    wbCtx.beginPath();
+    wbCtx.moveTo(wbStart.x, wbStart.y);
+    wbCtx.lineTo(pos.x, pos.y);
+    wbCtx.stroke();
+    wbStart = pos;
+  } else if (wbTool === 'eraser') {
+    wbCtx.clearRect(pos.x - size, pos.y - size, size * 2, size * 2);
+    wbStart = pos;
+  } else {
+    wbCtx.putImageData(wbSnap, 0, 0);
+    wbCtx.strokeStyle = color;
+    wbCtx.beginPath();
+    if (wbTool === 'line') {
+      wbCtx.moveTo(wbStart.x, wbStart.y);
+      wbCtx.lineTo(pos.x, pos.y);
+      wbCtx.stroke();
+    } else if (wbTool === 'rect') {
+      wbCtx.strokeRect(wbStart.x, wbStart.y, pos.x - wbStart.x, pos.y - wbStart.y);
+    } else if (wbTool === 'circle') {
+      const rx = (pos.x - wbStart.x) / 2, ry = (pos.y - wbStart.y) / 2;
+      wbCtx.ellipse(wbStart.x + rx, wbStart.y + ry, Math.abs(rx), Math.abs(ry), 0, 0, 2 * Math.PI);
+      wbCtx.stroke();
+    }
+  }
+}
+
+function wbUp() {
+  if (wbDrawing) wbHistory.push(wbCtx.getImageData(0, 0, wbCanvas.width, wbCanvas.height));
+  wbDrawing = false;
+}
+
+function wbUndo() {
+  if (wbHistory.length > 0) {
+    wbHistory.pop();
+    if (wbHistory.length > 0) wbCtx.putImageData(wbHistory[wbHistory.length - 1], 0, 0);
+    else wbCtx.clearRect(0, 0, wbCanvas.width, wbCanvas.height);
+  }
+}
+
+function wbClear() {
+  wbCtx.clearRect(0, 0, wbCanvas.width, wbCanvas.height);
+  wbHistory = [];
+}
+
+/* ══════════════════ TIMER ══════════════════ */
+function startMeetingTimer() {
+  meetingSeconds = 0;
+  clearInterval(meetingTimer);
+  meetingTimer = setInterval(() => {
+    meetingSeconds++;
+    const h = String(Math.floor(meetingSeconds / 3600)).padStart(2, '0');
+    const m = String(Math.floor((meetingSeconds % 3600) / 60)).padStart(2, '0');
+    const s = String(meetingSeconds % 60).padStart(2, '0');
+    document.getElementById('mTimer').textContent = `${h}:${m}:${s}`;
+  }, 1000);
+}
+
+/* ══════════════════ UTILS ══════════════════ */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+let notifTimeout;
+function showNotif(msg) {
+  const el = document.getElementById('notif');
+  document.getElementById('notifText').textContent = msg;
+  el.classList.add('show');
+  clearTimeout(notifTimeout);
+  notifTimeout = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+window.addEventListener('resize', resizeWhiteboard);
+</script>
+</body>
+</html>
